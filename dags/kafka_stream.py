@@ -1,6 +1,7 @@
 import pandas as pd
 import six
 import sys
+import os
 
 from datetime import datetime
 from airflow import DAG
@@ -17,10 +18,22 @@ default_args = {
 }
 
 def retrieve_data():
+    import os
     import requests
-    res = requests.get('https://financialdata.net/api/v1/commodity-prices?identifier=ZC&key=34e0dff7b74c53be95d89db466991e67')
-    res = res.json()
-    return res
+    api_key = os.environ["FINANCIAL_DATA_API_KEY"]
+    
+    response = requests.get(
+        "https://financialdata.net/api/v1/commodity-prices",
+        params={
+            "identifier": "ZC",
+            "key": api_key
+        },
+        timeout=30
+    )
+
+    response.raise_for_status()
+    response = response.json()
+    return response
 
 def format_data(res, retrieval_type):
     if retrieval_type == 'latest':
